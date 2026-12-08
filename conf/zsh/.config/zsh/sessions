@@ -2,6 +2,7 @@
 
 # environments
 load-session() {
+    [ -n "$ZSH_SETUP" ] || return 0
     command -v md5sum > /dev/null || return 0
 
     id=$(md5sum <<< "$ZSH_SETUP" | cut -b-10 | tr -cd '0-9a-z')

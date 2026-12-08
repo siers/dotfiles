@@ -1,21 +1,26 @@
 #!/usr/bin/env zsh
 
-precmd-color() {
-    local -a colors
-    (cat ~/.config/zsh/colors 2> /dev/null; echo '0 white white white' ) |
-        grep -Em1 "^($(id -u)|$USER|$(hostname)|fallback) " | sed 's/^[^ ]* //'
-}
-precmdcolorcache="$(precmd-color)"
+# first line of ~/.config/zsh/colors whose first word is the uid, user,
+# hostname or "fallback"; the rest of that line is the three prompt colours
+precmdcolorcache='white white white'
+() {
+    local line
+    for line in ${(f)"$(<~/.config/zsh/colors)"}; do
+        case ${line%% *} in
+            ($EUID|$USER|$HOST|fallback) precmdcolorcache=${line#* }; return ;;
+        esac
+    done
+} 2> /dev/null
 precmd-color() { echo "${precmdcolorcache}" }
 
-# ~/a/b -> a/b, ~/a/b/c -> a/b/c, ~/a/b/c/d/e -> a/b e, ~ -> %.
+# sets REPLY: ~/a/b -> a/b, ~/a/b/c -> a/b/c, ~/a/b/c/d/e -> a/b e, ~ -> %.
 precmd-realm() {
     local p=${PWD#$HOME}
     local -a d=(${(s:/:)${p#/}})
     case $#d in
-        0) print -r -- '%.' ;;
-        1|2|3) print -r -- ${(j:/:)d} ;;
-        *) print -r -- "$d[1]/$d[2] $d[-1]" ;;
+        0) REPLY='%.' ;;
+        1|2|3) REPLY=${(j:/:)d} ;;
+        *) REPLY="$d[1]/$d[2] $d[-1]" ;;
     esac
 }
 
@@ -23,7 +28,7 @@ if [ -z "$ZSH_NESTED" ]; then
     export ZSH_NESTED=$$
 fi
 
-__PS1_HOSTNAME="$(hostname | cut -b-6)"
+__PS1_HOSTNAME="${${HOST%%.*}[1,6]}"
 __PS1_NEWLINE="${__PS1_NEWLINE:-}"
 
 # PS1
@@ -35,11 +40,12 @@ precmd() {
     gb="$(git rev-parse --abbrev-ref "${1:-HEAD}" 2> /dev/null)"
     # git="$(git symbolic-ref -q --short HEAD | tr -cd "a-zA-Z0-9\\-/.")"
 
-    [ "$(id -u)" = "0" ] && sep=')' || sep='|'
-    read fst snd thd <<< "$(precmd-color)"
+    (( EUID == 0 )) && sep=')' || sep='|'
+    read fst snd thd <<< "$precmdcolorcache"
+    local REPLY; precmd-realm
     fst="${fst:-105}"; snd="${snd:-105}"; thd="${thd:-105}"
     # PS1="%F{$thd}%n$sep${__PS1_HOSTNAME}$sep%F{$fst}%B$(precmd-realm)%b%F{default} "
-    PS1="%F{$thd}${__PS1_HOSTNAME}$sep%F{$fst}%B$(precmd-realm)%b%F{default} "
+    PS1="%F{$thd}${__PS1_HOSTNAME}$sep%F{$fst}%B$REPLY%b%F{default} "
 
     if [ -n "$gb" ] && [ -z "$PS1_OMMIT_BRANCH" ]; then
         PS1="$PS1%F{$snd}$gb "
@@ -50,7 +56,7 @@ precmd() {
     # fi
 
     if [ "$__ps1_succ" = "0" ]; then
-        if [ "$ZSH_NESTED" = "$(ps -p $$ -o ppid=)" ]; then
+        if [ "$ZSH_NESTED" = "$PPID" ]; then
             succ="green"
         else
             succ="default"
@@ -59,7 +65,7 @@ precmd() {
         succ="red"
     fi
 
-    (pwd >> ~/log/comp/shell-dirs-$HOST) 2> /dev/null
+    [[ -d ~/log/comp ]] && print -r -- $PWD >> ~/log/comp/shell-dirs-$HOST
 
     PS1="$PS1$__PS1_NEWLINE%F{$succ}%#%F{default} "
     RPS1=""

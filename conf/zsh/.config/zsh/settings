@@ -12,7 +12,10 @@ SAVEHIST=1000000000
 
 # Completion:
 # /^zstyle/: lets you complete `cd photos/2-party' into `photos/2015-party'.
-autoload -Uz compinit; compinit
+# -C skips the security audit and the rescan of $fpath; do the full check
+# only when the dump is over a day old (run `compinit` by hand after a switch).
+autoload -Uz compinit
+if [[ -n ~/.zcompdump(#qN.mh-24) ]]; then compinit -C; else compinit; fi
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
 
 # ^xe or ^x^e let you edit command line in $EDITOR
@@ -37,7 +40,10 @@ fzf-git-status-widget() {
 zle -N fzf-git-status-widget
 bindkey '^x^g' fzf-git-status-widget
 
-if [ -n "${commands[fzf-share]}" ]; then
-  source "$(fzf-share)/key-bindings.zsh"
-  source "$(fzf-share)/completion.zsh"
+if (( $+commands[fzf] )); then
+  # fzf-share just prints <fzf>/share/fzf; derive it to skip the fork
+  fzf_share=${commands[fzf]:A:h:h}/share/fzf
+  source $fzf_share/key-bindings.zsh
+  source $fzf_share/completion.zsh
+  unset fzf_share
 fi

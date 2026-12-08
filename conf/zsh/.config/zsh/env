@@ -1,12 +1,24 @@
 #!/usr/bin/env zsh
 
+# zsh-cached-eval NAME KEY CMD...: eval CMD's output, cached in ~/.cache/zsh
+# and rerun only when KEY changes (e.g. the resolved store path of a tool).
+zsh-cached-eval() {
+    local name=$1 key=$2; shift 2
+    local f=~/.cache/zsh/$name.zsh
+    if [[ ! -r $f || "$(<$f.key 2>/dev/null)" != "$key" ]]; then
+        mkdir -p ~/.cache/zsh
+        "$@" > $f && print -r -- "$key" > $f.key
+    fi
+    source $f
+}
+
 export MANPAGER='nvim +Man!'
 # export PAGER='nvim -R -'
 export EDITOR=nvim
 # export TERM=alacritty
 # export TERM=rxvt-unicode-256color # wtf? :D
 
-if tty | grep -qE '^/dev/tty[0-9]+$'; then
+if [[ $TTY == /dev/tty<-> ]]; then
     TMOUT=$(( 60 * 20 ))
     echo "setting \$TMOUT=$TMOUT because of a tty login"
 fi
@@ -16,10 +28,10 @@ then
     export ZSH_PATH_INIT=1
 
     [ -e ~/code/df/bin ] &&
-        export PATH="$(find -L ~/code/bin -type d -not -path '*/\.*' | tr '\n' :)$PATH"
+        path=(~/code/bin ~/code/bin/***/*(N-/) $path)
 
     [ -e ~/dotfiles/bin ] &&
-        export PATH="$(find -L ~/dotfiles/bin -type d -not -path '*/\.*' | tr '\n' :)$PATH"
+        path=(~/dotfiles/bin ~/dotfiles/bin/***/*(N-/) $path)
 
     [ -e ~/.local/bin ] &&
         export PATH="$HOME/.local/bin:$PATH"
@@ -34,11 +46,11 @@ then
       source "$HOME/.nix-profile/etc/profile.d/command-not-found.sh"
 
     [ -n "$ZSH_VERSION" ] && # sourced in the bash-run ~/.xprofile
-        command -v direnv &> /dev/null && eval "$(direnv hook zsh)"
+        (( $+commands[direnv] )) && zsh-cached-eval direnv-hook "${commands[direnv]:A}" direnv hook zsh
 
     #
 
-    [ -n "$ZSH_DARWIN" ] && eval $(docker-machine env default 2> /dev/null)
+    [ -n "$ZSH_DARWIN" ] && (( $+commands[docker-machine] )) && eval $(docker-machine env default 2> /dev/null)
 
     if command -v rbenv > /dev/null && [ -d ~/.rbenv ]; then
         # git clone https://github.com/rbenv/rbenv.git ~/.rbenv; git clone https://github.com/rbenv/ruby-build.git ~/.rbenv/plugins/ruby-build

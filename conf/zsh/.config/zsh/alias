@@ -23,7 +23,7 @@ v() {
 
 #
 
-if [ "$(id -u)" = "0" ]; then
+if (( EUID == 0 )); then
     alias m=mount
     alias um=umount
 else
@@ -32,7 +32,7 @@ fi
 
 if [ -n "$ZSH_DARWIN" ]; then alias ping=/sbin/ping; fi
 
-if ! [ -n "$ZSH_DARWIN" ] || which ls | grep -qE '/run/current-system|/nix/store'; then
+if ! [ -n "$ZSH_DARWIN" ] || [[ ${commands[ls]} =~ '/run/current-system|/nix/store' ]]; then
   alias ls='ls --color=auto -hb --group-directories-first'
 else
   alias ls='ls -hb'
