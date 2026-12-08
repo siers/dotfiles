@@ -161,7 +161,7 @@ let
       docker-compose
       kubectl
 
-      kcat
+      # kcat # 2026-12: libserdes fails to build (avro-c++ vs fmt) on nixpkgs 26.11
 
       imagemagick
       ffmpeg-full

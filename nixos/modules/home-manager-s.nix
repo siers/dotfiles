@@ -1,4 +1,6 @@
-{ conf, pkgs, ... }:
+# link: wraps each source; on macOS it makes a live symlink into the repo
+# (mkOutOfStoreSymlink), elsewhere it is the identity (store copy).
+{ conf, pkgs, link ? (p: p), ... }:
 
 let
   linux = pkgs.stdenv.isLinux;
@@ -13,26 +15,26 @@ in {
 
   home.packages = if linux then [] else ((packageSets.simple-darwin)); # ++ (with pkgs; [ neovim-unwrapped ]));
 
-  home.file.".zshrc".source = "${conf}/zsh/.zshrc";
-  home.file.".config/zsh".source = "${conf}/zsh/.config/zsh";
-  home.file.".tmux.conf".source = "${conf}/tmux/.tmux.conf";
-  home.file.".gitignore".source = "${conf}/git/.gitignore";
+  home.file.".zshrc".source = link "${conf}/zsh/.zshrc";
+  home.file.".config/zsh".source = link "${conf}/zsh/.config/zsh";
+  home.file.".tmux.conf".source = link "${conf}/tmux/.tmux.conf";
+  home.file.".gitignore".source = link "${conf}/git/.gitignore";
 
-  home.file.".config/i3/config".source = "${conf}/x/.config/i3/config";
-  home.file.".config/dunst".source = "${conf}/x/.config/dunst";
-  home.file.".config/mpv".source = "${conf}/x/.config/mpv";
-  home.file.".Xresources".source = "${conf}/x/.Xresources";
-  home.file.".xprofile".source = "${conf}/x/.xprofile";
-  home.file.".config/alacritty.toml".source = "${conf}/x/.config/alacritty.toml";
-  home.file.".xbindkeysrc.scm".source = "${conf}/x/.xbindkeysrc.scm";
-  # home.file.".config/xfce4".source = "${conf}/x/.config/mpv";
+  home.file.".config/i3/config".source = link "${conf}/x/.config/i3/config";
+  home.file.".config/dunst".source = link "${conf}/x/.config/dunst";
+  home.file.".config/mpv".source = link "${conf}/x/.config/mpv";
+  home.file.".Xresources".source = link "${conf}/x/.Xresources";
+  home.file.".xprofile".source = link "${conf}/x/.xprofile";
+  home.file.".config/alacritty.toml".source = link "${conf}/x/.config/alacritty.toml";
+  home.file.".xbindkeysrc.scm".source = link "${conf}/x/.xbindkeysrc.scm";
+  # home.file.".config/xfce4".source = link "${conf}/x/.config/mpv";
 
-  # home.file.".config/nix/nix.conf".source = "${conf}/nix/.config/nix/nix.conf";
+  # home.file.".config/nix/nix.conf".source = link "${conf}/nix/.config/nix/nix.conf";
 
-  home.file.".sbt/1.0/build.sbt".source = "${conf}/scala/.sbt/1.0/build.sbt";
-  home.file.".sbt/1.0/plugins/plugins.sbt".source = "${conf}/scala/.sbt/1.0/plugins/plugins.sbt";
+  home.file.".sbt/1.0/build.sbt".source = link "${conf}/scala/.sbt/1.0/build.sbt";
+  home.file.".sbt/1.0/plugins/plugins.sbt".source = link "${conf}/scala/.sbt/1.0/plugins/plugins.sbt";
 
-  home.file.".ghci".source = "${conf}/ghci";
+  home.file.".ghci".source = link "${conf}/ghci";
 
   programs.direnv.enable = true;
   programs.direnv.nix-direnv.enable = true;
