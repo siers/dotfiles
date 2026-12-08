@@ -90,6 +90,7 @@ grmb() { git reset "$(gmb)" "$@"; }
 gds() { gdmb --stat=1000; }
 glmb() { git log HEAD..."$(gmb)" "$@"; }
 glmbs() { git log --short HEAD..."$(gmb)" "$@"; }
+gll() { git log --format='%C(auto)commit %H%d%nAuthor: %an <%ae>%nDate:   %ad%n%n    %s%n' "$@"; }
 git-feat-edit() { feat="${1:-HEAD}"; git diff -z --name-only "$feat" "$(git merge-base "$feat" origin/master)" | xargs -r0 vim -np; }
 git-feat-diff() { feat="${1:-break}" && git checkout "$feat" && base="$(git merge-base "$feat" origin/master)" && git reset "$base" && git diff -z --name-only "$feat" "$base" | xargs -r0 vim -np; }
 
