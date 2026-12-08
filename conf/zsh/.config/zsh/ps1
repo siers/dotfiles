@@ -8,8 +8,15 @@ precmd-color() {
 precmdcolorcache="$(precmd-color)"
 precmd-color() { echo "${precmdcolorcache}" }
 
+# ~/a/b -> a/b, ~/a/b/c -> a/b/c, ~/a/b/c/d/e -> a/b e, ~ -> %.
 precmd-realm() {
-    ruby -e "a, b, *r, l = ENV['PWD'].sub(ENV['HOME'], '').sub(%r{^/}, '').split(?/); puts([a || '%.', b, l].compact.zip(['/', r.any? ? ' ' : '/', '.']).flatten.join[0..-2])"
+    local p=${PWD#$HOME}
+    local -a d=(${(s:/:)${p#/}})
+    case $#d in
+        0) print -r -- '%.' ;;
+        1|2|3) print -r -- ${(j:/:)d} ;;
+        *) print -r -- "$d[1]/$d[2] $d[-1]" ;;
+    esac
 }
 
 if [ -z "$ZSH_NESTED" ]; then
@@ -23,11 +30,10 @@ __PS1_NEWLINE="${__PS1_NEWLINE:-}"
 precmd() {
     __ps1_succ="$?"
 
-    local fst snd thd ruby succ
+    local fst snd thd succ
 
     gb="$(git rev-parse --abbrev-ref "${1:-HEAD}" 2> /dev/null)"
     # git="$(git symbolic-ref -q --short HEAD | tr -cd "a-zA-Z0-9\\-/.")"
-    ruby="$(rbenv version 2> /dev/null | grep -Eo '^[0-9]\S+')"
 
     [ "$(id -u)" = "0" ] && sep=')' || sep='|'
     read fst snd thd <<< "$(precmd-color)"
@@ -37,10 +43,6 @@ precmd() {
 
     if [ -n "$gb" ] && [ -z "$PS1_OMMIT_BRANCH" ]; then
         PS1="$PS1%F{$snd}$gb "
-    fi
-
-    if [ -n "$ruby" ] && false; then
-        PS1="$PS1$ruby "
     fi
 
     # if git show HEAD:"config/application.rb" &> /dev/null && ! cat notes/db-path 2> /dev/null | xargs -r rails-is-migrated 2> /dev/null; then

@@ -78,5 +78,4 @@ then
     fi
 fi
 
-command -v ruby &> /dev/null && \
-    PATH="$(ruby -e 'puts $stdin.read.split(":").uniq.join(":")' <<< $PATH)"
+typeset -U path  # drop duplicate PATH entries, keeping the first
